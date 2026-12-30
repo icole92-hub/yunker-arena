@@ -129,14 +129,15 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
     <div class="net"></div>
     <label>Your name <input id="name" maxlength="14" autocomplete="off"></label>
     <label>Rounds to win <select id="rounds"><option>1<option>2<option>3<option>5</select></label>
+    <label>Controls <select class="ctl"><option value="0">Mouse turning (normal)<option value="1">Keyboard turning (A and D)</select></label>
     <label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label>
     <p class="gqn" hidden>Refresh the page once to get the full speed-up.</p>
     <label>Sound effects <input type="range" id="vol" min="0" max="100"></label>
     <label>Menu music <input type="range" id="mus" min="0" max="100"></label>
-    <div class="keys"><b>W A S D</b><span>Move and strafe</span><b>Right drag</b><span>Turn your character and the camera</span><b>Left drag</b><span>Look around</span><b>Both buttons</b><span>Run forward</span><b>Wheel</b><span>Zoom</span><b>Space</b><span>Jump</span><b>Tab or click</b><span>Pick which enemy to target, when there is more than one</span><b>1 to 5</b><span>Bottom row spells</span><b>Shift 1 to 5</b><span>Top row spells</span><b>Facing</b><span>You can only hit what is in front of you. Casts only check this when they finish, so turn back in time</span><b>Red spell</b><span>Out of range, or a pillar is in the way</span><b>Esc</b><span>Stop casting, or open the menu</span></div>
+    <div class="keys"><b id="k-mv">W A S D</b><span id="k-mvt">Move and strafe</span><b class="kt">A and D</b><span class="kt">Turn your character and the camera together. While you hold right click, they strafe instead</span><b class="kt">Q and E</b><span class="kt">Strafe</span><b>Right drag</b><span>Turn your character and the camera</span><b>Left drag</b><span>Look around</span><b>Both buttons</b><span>Run forward</span><b>Wheel</b><span>Zoom</span><b>Space</b><span>Jump</span><b>Tab or click</b><span>Pick which enemy to target, when there is more than one</span><b>1 to 5</b><span>Bottom row spells</span><b>Shift 1 to 5</b><span>Top row spells</span><b>Facing</b><span>You can only hit what is in front of you. Casts only check this when they finish, so turn back in time</span><b>Red spell</b><span>Out of range, or a pillar is in the way</span><b>Esc</b><span>Stop casting, or open the menu</span></div>
   </section>
   <section id="s-lobby" hidden><h2 id="l-title"></h2><p id="l-map" style="font-weight:700"></p><p id="l-msg"></p><p id="l-code"></p><div id="l-list"></div><div class="row2" id="l-share"><input id="l-link" readonly aria-label="Match link"><button id="b-copy">Copy link</button></div><label>Your class <select class="cs"></select></label><button class="big" id="b-start" disabled>Start match</button><button id="b-lleave">Leave</button></section>
-  <section id="s-pause" hidden><h2>Menu</h2><p id="p-msg"></p><label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label><p class="gqn" hidden>Refresh the page after this match to get the full speed-up.</p><button class="big" id="b-resume">Back to the fight</button><button id="b-quit">Quit match</button></section>
+  <section id="s-pause" hidden><h2>Menu</h2><p id="p-msg"></p><label>Controls <select class="ctl"><option value="0">Mouse turning (normal)<option value="1">Keyboard turning (A and D)</select></label><label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label><p class="gqn" hidden>Refresh the page after this match to get the full speed-up.</p><button class="big" id="b-resume">Back to the fight</button><button id="b-quit">Quit match</button></section>
   <section id="s-end" hidden><h1 id="e-title"></h1><p id="e-score"></p><p id="e-msg"></p><label>Your class <select class="cs"></select></label><button class="big" id="b-again">Rematch</button><button id="b-home">Main menu</button></section>
 </main>
 <script>/**
@@ -297,12 +298,12 @@ function solid(p){for(const o of OBS){if(p.y>=o.h-.05)continue;const dx=p.x-o.x,
  const d=Math.hypot(p.x,p.z);if(d>AR){p.x*=AR/d;p.z*=AR/d}}
 
 /* ───────── settings ───────── */
-let S={name:'Player '+(10+Math.random()*89|0),cls:0,bcls:-1,skill:0,rounds:2,vol:50,mus:50,mode:'duel',gfx:2,map:'court'};
+let S={name:'Player '+(10+Math.random()*89|0),cls:0,bcls:-1,skill:0,rounds:2,vol:50,mus:50,mode:'duel',gfx:2,map:'court',ctl:0};
 try{Object.assign(S,JSON.parse(localStorage.yunkerarena||'{}'))}catch{}
 if(!CL[S.cls])S.cls=0;if(![0,1,2].includes(S.gfx))S.gfx=2;
 // game modes: how many people fit, and how many are needed to start
 const MODES={duel:{n:'1v1',max:2,min:2,txt:'One against one.'},ffa:{n:'Free for all',max:4,min:2,txt:'Up to four players, each in their own corner. Everyone fights everyone, and the last one standing takes the round.'},two:{n:'2v2',max:4,min:4,txt:'Two teams of two. You cannot hurt your teammate. Take down both enemies to win the round.'}};if(!Object.hasOwn(MODES,S.mode))S.mode='duel';
-const MAPN={court:'Sunset Court',pit:'Ember Pit'};if(!Object.hasOwn(MAPN,S.map))S.map='court';
+const MAPN={court:'Sunset Court',pit:'Ember Pit'};if(S.ctl!==1)S.ctl=0;if(!Object.hasOwn(MAPN,S.map))S.map='court';
 const save=()=>{try{localStorage.yunkerarena=JSON.stringify(S)}catch{}};
 CL.forEach((c,i)=>{$('bcls').add(new Option(c.n,i));for(const e of document.querySelectorAll('.cs'))e.add(new Option(c.n,i))});
 for(const k of['name','bcls','skill','rounds','vol','mus']){const e=$(k);e.value=S[k];e.addEventListener('input',()=>{S[k]=k==='name'?e.value.trim()||'Player':+e.value;save();if(k==='name')lobbyPub()})}
@@ -1072,7 +1073,7 @@ function bot(p,dt){
 /* ───────── online: each page owns its own fighter, the attacker reports hits ───────── */
 let room=null;const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
 const cleanName=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.!-]/gu,'').slice(0,14).trim()||'Friend',okCls=v=>CL[v]?v:0;
-const BUILD=19;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&net.ids.length<MODES[net.mode].max?net.code:null}).catch(()=>{})}
+const BUILD=20;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&net.ids.length<MODES[net.mode].max?net.code:null}).catch(()=>{})}
 async function online(){let r=null;try{r=await window.claude?.use('room')}catch{}
  if(!r){diag([]);$('netmsg').textContent='Online play is not available here. Open the game link while signed in to Claude, and it will light up.';return}
  room=r;const dead=()=>{room=null;$('b-host').disabled=true;$('netmsg').textContent='Online play is not available on this account. Ask the owner to invite you by email, then open the link signed in to Claude.';drawGames([])};
@@ -1183,8 +1184,13 @@ cv.addEventListener('mousedown',e=>{B[e.button]=true;if(e.button===2)yaw=camYaw}
 addEventListener('pointerup',()=>{if(clk&&clk.m<8&&performance.now()-clk.t<350&&live())clickTarget(clk.x,clk.y);clk=null;B[0]=B[2]=false;freeMouse()});addEventListener('pointercancel',()=>{B[0]=B[2]=false;freeMouse()});
 addEventListener('pointermove',e=>{const L=locked(),dx=L?e.movementX:e.clientX-lx,dy=L?e.movementY:e.clientY-ly;lx=e.clientX;ly=e.clientY;if(skipMove&&!L){skipMove=false;return}skipMove=false;if(!live()){freeMouse();return}if(Math.abs(dx)+Math.abs(dy)>900)return;if(!live()||!(B[0]||B[2]))return;if(clk)clk.m+=Math.abs(dx)+Math.abs(dy);camYaw-=dx*.0062;pitch=cl(pitch+dy*.005,-.08,1.25);if(B[2])yaw=camYaw});
 addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault()});cv.addEventListener('wheel',e=>{zoom=cl(zoom+Math.sign(e.deltaY),4,17);e.preventDefault()},{passive:false});
-function control(p){const on=live(),w=on&&(K.KeyW||K.ArrowUp||B[0]&&B[2])?1:0,s=on&&(K.KeyS||K.ArrowDown)?1:0,r=(on&&(K.KeyD||K.KeyE||K.ArrowRight)?1:0)-(on&&(K.KeyA||K.KeyQ||K.ArrowLeft)?1:0),f=w-s;
- if((f||r)&&!B[0])yaw=camYaw;const sn=Math.sin(yaw),cs=Math.cos(yaw);let x=sn*f-cs*r,z=cs*f+sn*r,l=Math.hypot(x,z);if(l){x/=l;z/=l}p.mx=x;p.mz=z;p.back=f<0;if(!lost(p)&&!p.dead&&!(p.faceT>0&&!l)&&!p.dash&&(l||B[2]))p.yaw=yaw}
+// two control styles. 0: A and D strafe and the mouse turns you. 1: A and D turn you and the camera, Q and E strafe
+function ctlUI(){for(const e of document.querySelectorAll('.ctl'))e.value=S.ctl;for(const e of document.querySelectorAll('.kt'))e.hidden=!S.ctl;$('k-mv').textContent=S.ctl?'W and S':'W A S D';$('k-mvt').textContent=S.ctl?'Move forward and back':'Move and strafe'}
+for(const e of document.querySelectorAll('.ctl'))e.onchange=()=>{S.ctl=+e.value;save();ctlUI()};ctlUI();
+const TURN=Math.PI; // keyboard turning speed: half a circle each second
+function control(p){const on=live(),w=on&&(K.KeyW||K.ArrowUp||B[0]&&B[2])?1:0,s=on&&(K.KeyS||K.ArrowDown)?1:0,R=on&&(K.KeyD||K.ArrowRight)?1:0,L=on&&(K.KeyA||K.ArrowLeft)?1:0,kt=S.ctl&&!B[2],turn=kt?L-R:0,r=((kt?0:R)||on&&K.KeyE?1:0)-((kt?0:L)||on&&K.KeyQ?1:0),f=w-s;
+ if(turn){camYaw+=turn*TURN*DT;yaw=camYaw}
+ if((f||r)&&!B[0])yaw=camYaw;const sn=Math.sin(yaw),cs=Math.cos(yaw);let x=sn*f-cs*r,z=cs*f+sn*r,l=Math.hypot(x,z);if(l){x/=l;z/=l}p.mx=x;p.mz=z;p.back=f<0;if(!lost(p)&&!p.dead&&!(p.faceT>0&&!l)&&!p.dash&&(l||B[2]||turn))p.yaw=yaw}
 
 /* ───────── HUD ───────── */
 let errT=0,hv=[];function err(s){$('err').textContent=s;errT=1.4}
