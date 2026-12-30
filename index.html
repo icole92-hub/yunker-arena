@@ -903,7 +903,7 @@ function bot(p,dt){
 /* ───────── online: each page owns its own fighter, the attacker reports hits ───────── */
 let room=null;const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
 const cleanName=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.!-]/gu,'').slice(0,14).trim()||'Friend',okCls=v=>CL[v]?v:0;
-const BUILD=13;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&!net.opp?net.code:null}).catch(()=>{})}
+const BUILD=14;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&!net.opp?net.code:null}).catch(()=>{})}
 async function online(){let r=null;try{r=await window.claude?.use('room')}catch{}
  if(!r){diag([]);$('netmsg').textContent='Online play is not available here. Open the game link while signed in to Claude, and it will light up.';return}
  room=r;const dead=()=>{room=null;$('b-host').disabled=true;$('netmsg').textContent='Online play is not available on this account. Ask the owner to invite you by email, then open the link signed in to Claude.';drawGames([])};
@@ -956,7 +956,7 @@ setInterval(()=>{const n=net;if(!n||!n.ch||(n.host&&!n.opp)||!room||!n.ch.connec
  if(n.host){const nm=n.name;n.opp=null;n.lost=0;n.mid++;n.ch.presence({opp:null,match:null,s:null});toMenu();show('s-lobby');lobbyUI();lobbyPub();note(`${nm} left the match.`)}else leave(n.opp?`${n.name} left the match.`:'That match is gone.')},1000);
 
 /* ───────── screens ───────── */
-function show(id){for(const s of document.querySelectorAll('#panel section'))s.hidden=s.id!==id;$('panel').hidden=!id;$('hud').hidden=mode!=='play';document.body.classList.toggle('over',mode==='play');for(const k in K)K[k]=false;if(!id)cv.focus()}
+function show(id){if(id&&document.pointerLockElement)document.exitPointerLock();for(const s of document.querySelectorAll('#panel section'))s.hidden=s.id!==id;$('panel').hidden=!id;$('hud').hidden=mode!=='play';document.body.classList.toggle('over',mode==='play');for(const k in K)K[k]=false;if(!id)cv.focus()}
 function note(t){$('note').textContent=t;$('note').hidden=!t}
 function menuModel(){if(mm)drop(mm.mdl);const c=S.cls;mm={x:0,y:0,z:0,yaw:0,cls:c,cc:{},sw:0,swn:0,mdl:model(c,0)}}
 function toMenu(){mode='menu';over=null;paused=false;clearFx();for(const p of P)if(p.mdl)sc.remove(p.mdl);P=[];me=foe=null;for(const t of tags)t.e.remove();tags=[];menuModel()}
@@ -973,12 +973,17 @@ const K={},B={};let lx=0,ly=0;const live=()=>mode==='play'&&$('panel').hidden;
 addEventListener('keydown',e=>{if(mode!=='play'||/^(INPUT|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='Escape'){if($('s-end').hidden===false)return;if(live()){if(me.cast){me.cast=null;return}paused=true;$('p-msg').textContent=net?'The match keeps going while this is open.':'Paused.';show('s-pause')}else{paused=false;show(null)}return}
  if(!live())return;const m=/^(?:Digit|Numpad)([1-4])$/.exec(e.code);if(m)press(m[1]-1+(e.shiftKey?4:0));else if(!e.repeat){K[e.code]=true;if(e.code==='Space')me.jump=true}e.preventDefault()});
-addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false;B[0]=B[2]=false});
+addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false;B[0]=B[2]=false;freeMouse()});
 function press(i){if(me&&live()){me.q=i;me.qt=.4}}
-cv.addEventListener('pointerdown',e=>{B[e.button]=true;lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus();if(e.button===2)yaw=camYaw});
-cv.addEventListener('mousedown',e=>{B[e.button]=true;if(e.button===2)yaw=camYaw});cv.addEventListener('mouseup',e=>B[e.button]=false);
-addEventListener('pointerup',()=>{B[0]=B[2]=false});addEventListener('pointercancel',()=>{B[0]=B[2]=false});
-addEventListener('pointermove',e=>{const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(!live()||!(B[0]||B[2]))return;camYaw-=dx*.0062;pitch=cl(pitch+dy*.005,-.08,1.25);if(B[2])yaw=camYaw});
+// while a mouse button is held the cursor hides and stays locked to the game, so turning never runs out of screen
+const held=()=>!!(B[0]||B[2]),locked=()=>document.pointerLockElement===cv;let skipMove=false;
+function lockMouse(){if(locked()||!live()||!cv.requestPointerLock)return;try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}}
+function freeMouse(){if(locked())document.exitPointerLock()}
+document.addEventListener('pointerlockchange',()=>{skipMove=true;if(locked()&&(!held()||!live()))freeMouse()});
+cv.addEventListener('pointerdown',e=>{B[e.button]=true;lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus();if(e.button===2)yaw=camYaw;if(e.pointerType==='mouse'&&(e.button===0||e.button===2))lockMouse()});
+cv.addEventListener('mousedown',e=>{B[e.button]=true;if(e.button===2)yaw=camYaw});addEventListener('mouseup',e=>{B[e.button]=false;if(!held())freeMouse()});
+addEventListener('pointerup',()=>{B[0]=B[2]=false;freeMouse()});addEventListener('pointercancel',()=>{B[0]=B[2]=false;freeMouse()});
+addEventListener('pointermove',e=>{const L=locked(),dx=L?e.movementX:e.clientX-lx,dy=L?e.movementY:e.clientY-ly;lx=e.clientX;ly=e.clientY;if(skipMove&&!L){skipMove=false;return}skipMove=false;if(!live()){freeMouse();return}if(Math.abs(dx)+Math.abs(dy)>900)return;if(!live()||!(B[0]||B[2]))return;camYaw-=dx*.0062;pitch=cl(pitch+dy*.005,-.08,1.25);if(B[2])yaw=camYaw});
 addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault()});cv.addEventListener('wheel',e=>{zoom=cl(zoom+Math.sign(e.deltaY),4,17);e.preventDefault()},{passive:false});
 function control(p){const on=live(),w=on&&(K.KeyW||K.ArrowUp||B[0]&&B[2])?1:0,s=on&&(K.KeyS||K.ArrowDown)?1:0,r=(on&&(K.KeyD||K.KeyE||K.ArrowRight)?1:0)-(on&&(K.KeyA||K.KeyQ||K.ArrowLeft)?1:0),f=w-s;
  if((f||r)&&!B[0])yaw=camYaw;const sn=Math.sin(yaw),cs=Math.cos(yaw);let x=sn*f-cs*r,z=cs*f+sn*r,l=Math.hypot(x,z);if(l){x/=l;z/=l}p.mx=x;p.mz=z;p.back=f<0;if(!lost(p)&&!p.dead&&!(p.faceT>0&&!l)&&!p.dash&&(l||B[2]))p.yaw=yaw}
