@@ -13,3 +13,5 @@ Cannon fire by Thimras - https://opengameart.org/content/cannon-fire
 Ice spells by bart - https://opengameart.org/content/ice-spells
 Teleport Spell by Ogrebane - https://opengameart.org/content/teleport-spell
 Sheep Baa - https://opengameart.org/content/sheep-baa
+
+cyclone, mend, cone, block, lowblow, evasion, blastarrow, wolf, hotshot and load are mixes of the recordings above.
