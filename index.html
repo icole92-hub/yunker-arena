@@ -183,14 +183,14 @@ const CL=[
  {n:'Warrior',hp:1780,spd:7,res:'Grit',rc:'#d8452e',start:30,regen:0,col:'#c8553d',auto:{rng:4.6,dmg:62,t:2.6,gain:14},
   txt:'A giant orc with a giant sword. Slow, brutal hits: if he reaches you, you are in real trouble.',
   ic:'M5 19L18 6M18 6l2-4-4 2M4 14l6 6M4 20l2-2',ab:[
-  {n:'Bash',kind:'melee',rng:4.8,cost:25,cd:3,dmg:165,big:1,txt:'A massive two-handed swing. This is what people run from.'},
-  {n:'Bull Rush',kind:'charge',rng:25,min:7,gain:25,cd:14,dmg:50,eff:{root:.8},txt:'Charge your target from range and pin them for a moment. Builds grit.'},
+  {n:'Bash',kind:'melee',rng:4.8,cost:25,cd:3,dmg:182,big:1,txt:'A massive two-handed swing. This is what people run from.'},
+  {n:'Bull Rush',kind:'charge',rng:25,min:7,gain:25,cd:14,dmg:50,eff:{stun:.5,root:.8},txt:'Charge your target from range. Stuns for half a second when you arrive and pins them for a moment. Builds grit.'},
   {n:'Hamstring',kind:'melee',rng:4.8,cost:10,cd:6,dmg:60,eff:{slow:5},txt:'Cut the legs. Slows by half for 5 seconds.'},
   {n:'Blood Fury',kind:'self',cd:35,gain:20,buff:{might:5,rage:5},txt:'Shake off slows, and for 5 seconds nothing can slow you. You also hit 25% harder. Freezes and roots still hold you.'},
   {n:'Bell Ringer',kind:'melee',rng:4.8,cost:15,cd:26,dmg:80,eff:{stun:2.5},txt:'Stuns for 2.5 seconds and stops any cast.'},
   {n:'Quake Leap',kind:'pounce',rng:22,min:5,gain:10,cd:22,dmg:95,eff:{slow:3},txt:'Leap onto your target and slow them for 3 seconds. Your second way to close the gap.'},
   {n:'Iron Will',kind:'self',cd:50,buff:{will:1},will:1,txt:'Use it while stunned or dazed to break free. It does not work on polymorphs, freezes or roots.'},
-  {n:'Headsman',kind:'melee',rng:4.8,cost:25,cd:5,dmg:275,low:.3,big:1,txt:'A finishing blow. Only works on targets below 30% health.'}]},
+  {n:'Headsman',kind:'melee',rng:4.8,cost:25,cd:5,dmg:303,low:.2,big:1,txt:'A finishing blow. Only works on targets below 20% health.'}]},
  {n:'Mage',hp:2200,spd:7,res:'Mana',rc:'#2d7fd3',start:100,regen:4.5,col:'#5b4bb5',auto:null,
   txt:'Big spells from far away, fragile up close. Your spells have a 62% chance to crit on frozen targets, up from 12%.',
   ic:'M12 21V9M12 3l2 3 3 1-3 2-2 3-2-3-3-2 3-1z',ab:[
@@ -560,7 +560,7 @@ function use(p,i){
  if(a.rng&&a.kind!=='nova'&&a.kind!=='blast'){const e=aim(p,f,a);if(e)return e}
  if(a.cast){if(Math.hypot(p.vx,p.vz)>.5||p.y>.05&&p.vy)return'Stand still to cast';p.cast={i,t:0,len:a.cast};p.gcd=CL[p.cls].gcd||1;face(p,f);if(p===me||dist(p,me)<34)p.cs=play(p.cls===4?'fuse':p.cls===1?(a.big?'chant2':'chant'):'draw',p===me?.8:.45);return''}
  p.gcd=CL[p.cls].gcd||1;fire(p,i);return''}
-function aim(p,f,a){if(f.dead)return'no';const d=dist(p,f);if(f.stealth>0&&d>3.5)return'No target in sight';if(d>a.rng)return'Too far away';if(a.min&&d<a.min)return'Too close';if(a.low&&f.hp>f.max*a.low)return'Target needs to be below 30% health';if(!los(p,f))return'No line of sight';return''}
+function aim(p,f,a){if(f.dead)return'no';const d=dist(p,f);if(f.stealth>0&&d>3.5)return'No target in sight';if(d>a.rng)return'Too far away';if(a.min&&d<a.min)return'Too close';if(a.low&&f.hp>f.max*a.low)return`Target needs to be below ${a.low*100}% health`;if(!los(p,f))return'No line of sight';return''}
 const face=(p,f)=>{p.yaw=Math.atan2(f.x-p.x,f.z-p.z);p.faceT=.5};
 function fire(p,i){
  const a=CL[p.cls].ab[i],f=other(p),id=p.cls*8+i;p.res=cl(p.res-(a.cost||0)+(a.gain||0),0,100);if(!(a.buff?.stealth&&p.cbt<=0))p.cds[i]=a.cd;let dmg=(a.dmg||0),fl=0;
@@ -647,11 +647,14 @@ function hurt(v,id,dmg,fl){
  if(v.guard>0)dmg=Math.round(dmg*.5);const full=dmg;if(v.ward>0&&dmg){const s=Math.min(v.ward,dmg);v.ward-=s;dmg-=s}
  if(full){hitFx(v,dmg,fl,!dmg);v.stealth=0;v.cc.sleep=v.cc.crab=0;if(v.cls===0)v.res=Math.min(100,v.res+full*.05)}
  v.hp-=dmg;
+ // getting hit knocks a cast back half a second, at most twice per cast. Damage over time and fully absorbed hits do not
+ if(dmg>0&&id!==DOT&&v.cast&&(v.cast.kb||0)<2){v.cast.kb=(v.cast.kb||0)+1;v.cast.t=Math.max(0,v.cast.t-.5)}
  if(a?.eff)for(const k in a.eff)affect(v,k,a.eff[k]);if(fl&2)affect(v,'stun',3);
  if(v.hp<=0){v.hp=0;v.dead=true;v.dt=0;v.cast=null;v.d++;v.cc=noCC();ended()}}
 function affect(v,k,t){
  if(v.will>0&&(k==='stun'||k==='sleep')||v.rage>0&&k==='slow'){tag(v,'Immune','#ffd84a');return}
- if(k==='stun'||k==='sleep'||k==='crab'){const q=v.dr.t>0?[1,.5,.25,0][Math.min(3,v.dr.n)]:1;v.dr={n:v.dr.t>0?v.dr.n+1:1,t:16};t*=q;if(!t){tag(v,'Immune','#fff');return}v.dash=null;play(k==='crab'?'crab':'stun')}
+ if(k==='stun'||k==='sleep'||k==='crab'){const tiny=t<=.5,q=v.dr.t>0&&!tiny?[1,.5,.25,0][Math.min(3,v.dr.n)]:1;if(!tiny)v.dr={n:v.dr.t>0?v.dr.n+1:1,t:16};t*=q; // tiny stuns (Bull Rush) do not weaken the next real one
+ if(!t){tag(v,'Immune','#fff');return}v.dash=null;play(k==='crab'?'crab':'stun')}
  if((k==='sil'&&v.cast&&CL[v.cls].ab[v.cast.i].cast)||k==='stun'||k==='sleep'||k==='crab'){if(v.cast)tag(v,'Interrupted','#ffd07a');v.cast=null}
  v.cc[k]=Math.max(v.cc[k],t);if(k==='dot')v.dotT=1.5;if(v!==me)tag(v,EFF[k],'#ffe9b0')}
 function ended(){if(!roundT){roundT=4;const w=me.dead&&foe.dead?null:me.dead?foe:me;play(w===me?'win':'lose')}
@@ -728,7 +731,7 @@ function bot(p,dt){
 /* ───────── online: each page owns its own fighter, the attacker reports hits ───────── */
 let room=null;const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
 const cleanName=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.!-]/gu,'').slice(0,14).trim()||'Friend',okCls=v=>CL[v]?v:0;
-const BUILD=10;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&!net.opp?net.code:null}).catch(()=>{})}
+const BUILD=11;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&!net.opp?net.code:null}).catch(()=>{})}
 async function online(){let r=null;try{r=await window.claude?.use('room')}catch{}
  if(!r){diag([]);$('netmsg').textContent='Online play is not available here. Open the game link while signed in to Claude, and it will light up.';return}
  room=r;const dead=()=>{room=null;$('b-host').disabled=true;$('netmsg').textContent='Online play is not available on this account. Ask the owner to invite you by email, then open the link signed in to Claude.';drawGames([])};
