@@ -129,7 +129,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
     <div class="net"></div>
     <label>Your name <input id="name" maxlength="14" autocomplete="off"></label>
     <label>Rounds to win <select id="rounds"><option>1<option>2<option>3<option>5</select></label>
-    <label>Controls <select class="ctl"><option value="0">Mouse turning (normal)<option value="1">Keyboard turning (A and D)</select></label>
+    <label>Controls <select class="ctl"><option value="0">Normal<option value="1">Keyboard Turner</select></label>
     <label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label>
     <p class="gqn" hidden>Refresh the page once to get the full speed-up.</p>
     <label>Sound effects <input type="range" id="vol" min="0" max="100"></label>
@@ -137,7 +137,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
     <div class="keys"><b id="k-mv">W A S D</b><span id="k-mvt">Move and strafe</span><b class="kt">A and D</b><span class="kt">Turn your character and the camera together. While you hold right click, they strafe instead</span><b class="kt">Q and E</b><span class="kt">Strafe</span><b>Right drag</b><span>Turn your character and the camera</span><b>Left drag</b><span>Look around</span><b>Both buttons</b><span>Run forward</span><b>Wheel</b><span>Zoom</span><b>Space</b><span>Jump</span><b>Tab or click</b><span>Pick which enemy to target, when there is more than one</span><b>1 to 5</b><span>Bottom row spells</span><b>Shift 1 to 5</b><span>Top row spells</span><b>Facing</b><span>You can only hit what is in front of you. Casts only check this when they finish, so turn back in time</span><b>Red spell</b><span>Out of range, or a pillar is in the way</span><b>Esc</b><span>Stop casting, or open the menu</span></div>
   </section>
   <section id="s-lobby" hidden><h2 id="l-title"></h2><p id="l-map" style="font-weight:700"></p><p id="l-msg"></p><p id="l-code"></p><div id="l-list"></div><div class="row2" id="l-share"><input id="l-link" readonly aria-label="Match link"><button id="b-copy">Copy link</button></div><label>Your class <select class="cs"></select></label><button class="big" id="b-start" disabled>Start match</button><button id="b-lleave">Leave</button></section>
-  <section id="s-pause" hidden><h2>Menu</h2><p id="p-msg"></p><label>Controls <select class="ctl"><option value="0">Mouse turning (normal)<option value="1">Keyboard turning (A and D)</select></label><label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label><p class="gqn" hidden>Refresh the page after this match to get the full speed-up.</p><button class="big" id="b-resume">Back to the fight</button><button id="b-quit">Quit match</button></section>
+  <section id="s-pause" hidden><h2>Menu</h2><p id="p-msg"></p><label>Controls <select class="ctl"><option value="0">Normal<option value="1">Keyboard Turner</select></label><label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label><p class="gqn" hidden>Refresh the page after this match to get the full speed-up.</p><button class="big" id="b-resume">Back to the fight</button><button id="b-quit">Quit match</button></section>
   <section id="s-end" hidden><h1 id="e-title"></h1><p id="e-score"></p><p id="e-msg"></p><label>Your class <select class="cs"></select></label><button class="big" id="b-again">Rematch</button><button id="b-home">Main menu</button></section>
 </main>
 <script>/**
@@ -1073,7 +1073,7 @@ function bot(p,dt){
 /* ───────── online: each page owns its own fighter, the attacker reports hits ───────── */
 let room=null;const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
 const cleanName=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.!-]/gu,'').slice(0,14).trim()||'Friend',okCls=v=>CL[v]?v:0;
-const BUILD=20;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&net.ids.length<MODES[net.mode].max?net.code:null}).catch(()=>{})}
+const BUILD=21;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&net.ids.length<MODES[net.mode].max?net.code:null}).catch(()=>{})}
 async function online(){let r=null;try{r=await window.claude?.use('room')}catch{}
  if(!r){diag([]);$('netmsg').textContent='Online play is not available here. Open the game link while signed in to Claude, and it will light up.';return}
  room=r;const dead=()=>{room=null;$('b-host').disabled=true;$('netmsg').textContent='Online play is not available on this account. Ask the owner to invite you by email, then open the link signed in to Claude.';drawGames([])};
