@@ -240,8 +240,9 @@ const AUTO=90,DOT=91,TRAPGONE=92,QUAKE=93,KEYS=['stun','root','sleep','crab','si
 const abOf=id=>CL[id/8|0]?.ab[id%8];
 
 /* ───────── arena: original three-pillar court ───────── */
-const AR=27,PIL=[[0,12],[-10.4,-6],[10.4,-6]].map(([x,z])=>({x,z,r:2.7,h:99})),STUMP=[[16.5,9.5],[-16.5,9.5],[0,-19]].map(([x,z])=>({x,z,r:1.7,h:1.15})),OBS=[...PIL,...STUMP];
-const START=[[-23,2,Math.PI/2],[23,2,-Math.PI/2]];
+// BIG stretches the whole map: 1 is the original size, 1.1 is 10% wider
+const BIG=1.1,AR=27*BIG,PIL=[[0,12],[-10.4,-6],[10.4,-6]].map(([x,z])=>({x:x*BIG,z:z*BIG,r:2.7,h:99})),STUMP=[[16.5,9.5],[-16.5,9.5],[0,-19]].map(([x,z])=>({x:x*BIG,z:z*BIG,r:1.7,h:1.15})),OBS=[...PIL,...STUMP];
+const START=[[-23*BIG,2*BIG,Math.PI/2],[23*BIG,2*BIG,-Math.PI/2]];
 function segHit(x0,z0,x1,z1,o,pad=0){const dx=x1-x0,dz=z1-z0,l=dx*dx+dz*dz||1e-6,t=cl(((o.x-x0)*dx+(o.z-z0)*dz)/l,0,1);return Math.hypot(x0+dx*t-o.x,z0+dz*t-o.z)<o.r+pad}
 const los=(a,b)=>!PIL.some(o=>segHit(a.x,a.z,b.x,b.z,o,-.25));
 // is p standing behind f's back?
@@ -369,7 +370,7 @@ R3.outputEncoding=THREE.sRGBEncoding;R3.shadowMap.enabled=true;R3.shadowMap.type
 const sc=new THREE.Scene,cam=new THREE.PerspectiveCamera(58,1,.1,600),C=h=>new THREE.Color(h).convertSRGBToLinear();
 const mat=(h,o={})=>new THREE.MeshLambertMaterial({color:C(h),flatShading:true,...o});
 sc.fog=new THREE.Fog(C('#f7b48a'),70,330);sc.add(new THREE.HemisphereLight(C('#ffe3c4'),C('#2b7a83'),.85));
-const sun=new THREE.DirectionalLight(C('#ffd9a6'),1.25);sun.position.set(-38,42,-46);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:10,far:140});sun.shadow.bias=-.0006;sc.add(sun);
+const sun=new THREE.DirectionalLight(C('#ffd9a6'),1.25);sun.position.set(-38,42,-46);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-34*BIG,right:34*BIG,top:34*BIG,bottom:-34*BIG,near:10,far:140});sun.shadow.bias=-.0006;sc.add(sun);
 const add=(g,m,x=0,y=0,z=0,par=sc,sh=1)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);if(sh){o.castShadow=o.receiveShadow=true}par.add(o);return o};
 const cyl=(a,b,h,n=8)=>new THREE.CylinderGeometry(a,b,h,n),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z),ball=(r,n=0)=>new THREE.IcosahedronGeometry(r,n);
 let water;
@@ -389,7 +390,7 @@ let water;
  const t=new THREE.CanvasTexture(k);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
  const top=add(new THREE.CircleGeometry(AR+1.6,48),new THREE.MeshLambertMaterial({map:t}),0,0,0);top.rotation.x=-Math.PI/2;top.castShadow=false;
  add(cyl(AR+1.6,AR+3.5,3.2,48),mat('#b98560'),0,-1.62,0);
- for(let i=0;i<48;i++){const a=(i+.5)/48*TAU,low=(i+2)%4;add(box(3.5,low?.8:1.5,.8),mat(low?'#d8a679':'#c4764f'),Math.sin(a)*(AR+1.1),low?.4:.75,Math.cos(a)*(AR+1.1)).rotation.y=a;
+ for(let i=0;i<48;i++){const a=(i+.5)/48*TAU,low=(i+2)%4;add(box(3.5*BIG,low?.8:1.5,.8),mat(low?'#d8a679':'#c4764f'),Math.sin(a)*(AR+1.1),low?.4:.75,Math.cos(a)*(AR+1.1)).rotation.y=a;
   if(!low){add(cyl(.09,.09,2.2,5),mat('#6b4536'),Math.sin(a)*(AR+1.1),2.4,Math.cos(a)*(AR+1.1));add(ball(.36),new THREE.MeshBasicMaterial({color:C('#ffd27a')}),Math.sin(a)*(AR+1.1),3.6,Math.cos(a)*(AR+1.1),sc,0)}}
  PIL.forEach((o,j)=>{const G=new THREE.Group;G.position.set(o.x,0,o.z);sc.add(G);add(cyl(3,3.2,.5,9),mat('#a85a3f'),0,.25,0,G);
   for(let i=0;i<9;i++){const r=2.7-i*.13;const m=add(cyl(r*.94,r,1.15,6),mat(i%3===1?'#1b8d93':i%2?'#e2875f':'#d67350'),Math.sin(i*.8+j)*i*.03,1+i*1.12,Math.cos(i*.8+j)*i*.03,G);m.rotation.y=i*.35+j}
@@ -731,7 +732,7 @@ function bot(p,dt){
 /* ───────── online: each page owns its own fighter, the attacker reports hits ───────── */
 let room=null;const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
 const cleanName=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.!-]/gu,'').slice(0,14).trim()||'Friend',okCls=v=>CL[v]?v:0;
-const BUILD=11;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&!net.opp?net.code:null}).catch(()=>{})}
+const BUILD=12;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&!net.opp?net.code:null}).catch(()=>{})}
 async function online(){let r=null;try{r=await window.claude?.use('room')}catch{}
  if(!r){diag([]);$('netmsg').textContent='Online play is not available here. Open the game link while signed in to Claude, and it will light up.';return}
  room=r;const dead=()=>{room=null;$('b-host').disabled=true;$('netmsg').textContent='Online play is not available on this account. Ask the owner to invite you by email, then open the link signed in to Claude.';drawGames([])};
