@@ -130,7 +130,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
     <div class="net"></div>
     <label>Your name <input id="name" maxlength="14" autocomplete="off"></label>
     <label>Rounds to win <select id="rounds"><option>1<option>2<option>3<option>5</select></label>
-    <label>Controls <select class="ctl"><option value="0">Normal<option value="1">Keyboard Turner</select></label><label class="kt">Turn speed <input type="range" class="ts" min="90" max="360" step="15"></label>
+    <label>Controls <select class="ctl"><option value="0">Normal<option value="1">Keyboard Turner</select></label><label>Free mouse look <select class="mlk"><option value="0">Off (hold a mouse button)<option value="1">On (just move the mouse)</select></label><label class="kt">Turn speed <input type="range" class="ts" min="90" max="360" step="15"></label>
     <button class="kbo">Key binds</button>
     <label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label>
     <p class="gqn" hidden>Refresh the page once to get the full speed-up.</p>
@@ -140,7 +140,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
   </section>
   <section id="s-lobby" hidden><h2 id="l-title"></h2><p id="l-map" style="font-weight:700"></p><p id="l-msg"></p><p id="l-code"></p><div id="l-list"></div><div class="row2" id="l-share"><input id="l-link" readonly aria-label="Match link"><button id="b-copy">Copy link</button></div><label>Your class <select class="cs"></select></label><button class="big" id="b-start" disabled>Start match</button><button id="b-lleave">Leave</button></section>
   <section id="s-keys" hidden><h2>Key binds</h2><p id="kb-for"></p><p id="kb-msg" role="status"></p><div id="kb-list"></div><button id="kb-reset">Reset these keys</button><button class="big" id="kb-back">Done</button></section>
-  <section id="s-pause" hidden><h2>Menu</h2><p id="p-msg"></p><label>Controls <select class="ctl"><option value="0">Normal<option value="1">Keyboard Turner</select></label><label class="kt">Turn speed <input type="range" class="ts" min="90" max="360" step="15"></label><button class="kbo">Key binds</button><label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label><p class="gqn" hidden>Refresh the page after this match to get the full speed-up.</p><button class="big" id="b-resume">Back to the fight</button><button id="b-quit">Quit match</button></section>
+  <section id="s-pause" hidden><h2>Menu</h2><p id="p-msg"></p><label>Controls <select class="ctl"><option value="0">Normal<option value="1">Keyboard Turner</select></label><label>Free mouse look <select class="mlk"><option value="0">Off (hold a mouse button)<option value="1">On (just move the mouse)</select></label><label class="kt">Turn speed <input type="range" class="ts" min="90" max="360" step="15"></label><button class="kbo">Key binds</button><label>Graphics quality <select class="gq"><option value="2">High<option value="1">Medium<option value="0">Low (runs fastest)</select></label><p class="gqn" hidden>Refresh the page after this match to get the full speed-up.</p><button class="big" id="b-resume">Back to the fight</button><button id="b-quit">Quit match</button></section>
   <section id="s-end" hidden><h1 id="e-title"></h1><p id="e-score"></p><p id="e-msg"></p><label>Your class <select class="cs"></select></label><button class="big" id="b-again">Rematch</button><button id="b-home">Main menu</button></section>
 </main>
 <script>/**
@@ -301,12 +301,12 @@ function solid(p){for(const o of OBS){if(p.y>=o.h-.05)continue;const dx=p.x-o.x,
  const d=Math.hypot(p.x,p.z);if(d>AR){p.x*=AR/d;p.z*=AR/d}}
 
 /* ───────── settings ───────── */
-let S={name:'Player '+(10+Math.random()*89|0),cls:0,bcls:-1,skill:0,rounds:2,vol:50,mus:50,mode:'duel',gfx:2,map:'court',ctl:0,turn:180,keys:{}};
+let S={name:'Player '+(10+Math.random()*89|0),cls:0,bcls:-1,skill:0,rounds:2,vol:50,mus:50,mode:'duel',gfx:2,map:'court',ctl:0,turn:180,keys:{},look:0};
 try{Object.assign(S,JSON.parse(localStorage.yunkerarena||'{}'))}catch{}
 if(!CL[S.cls])S.cls=0;if(![0,1,2].includes(S.gfx))S.gfx=2;
 // game modes: how many people fit, and how many are needed to start
 const MODES={duel:{n:'1v1',max:2,min:2,txt:'One against one.'},ffa:{n:'Free for all',max:4,min:2,txt:'Up to four players, each in their own corner. Everyone fights everyone, and the last one standing takes the round.'},two:{n:'2v2',max:4,min:4,txt:'Two teams of two. You cannot hurt your teammate. Take down both enemies to win the round.'}};if(!Object.hasOwn(MODES,S.mode))S.mode='duel';
-const MAPN={court:'Sunset Court',pit:'Ember Pit'};if(S.ctl!==1)S.ctl=0;S.turn=cl(+S.turn||180,90,360);if(!Object.hasOwn(MAPN,S.map))S.map='court';
+const MAPN={court:'Sunset Court',pit:'Ember Pit'};if(S.ctl!==1)S.ctl=0;if(S.look!==1)S.look=0;S.turn=cl(+S.turn||180,90,360);if(!Object.hasOwn(MAPN,S.map))S.map='court';
 /* ───────── key binds: each control style keeps its own set. Codes look like KeyW, Shift+Digit1 or Mouse0 (left), Mouse1 (middle), Mouse2 (right) ───────── */
 const DEFK={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sleft:'KeyQ',sright:'KeyE',jump:'Space',target:'Tab',face:'KeyF'};for(let i=0;i<10;i++)DEFK['ab'+i]=(i>4?'Shift+':'')+'Digit'+(i%5+1);
 const okKey=v=>typeof v==='string'&&(v===''||/^(Shift\+)?(Mouse[012]|[A-Z][A-Za-z0-9]{1,20})$/.test(v));
@@ -871,7 +871,7 @@ function setTarget(q){if(!q||q===foe||q.team===me.team||q.dead)return;foe=me.tg=
 function nextTarget(){const L=foes(me).filter(q=>seen(me,q)),i=L.indexOf(foe);if(L.length)setTarget(L[(i+1)%L.length])}
 function retarget(){const L=foes(me).filter(q=>!q.dead).sort((a,b)=>dist(me,a)-dist(me,b));setTarget(L.find(q=>seen(me,q))||L[0])}
 // click an enemy to target them
-function clickTarget(x,y){let b=null,B=1;for(const q of foes(me)){if(!seen(me,q))continue;const[x0,y0,ok]=proj(q.x,q.y+3.2,q.z),[,y1]=proj(q.x,q.y,q.z);if(!ok)continue;const h=Math.max(y1-y0,30),d=Math.max(Math.abs(x-x0)/Math.max(h*.42,18),Math.abs(y-(y0+y1)/2)/(h*.62));if(d<B){B=d;b=q}}if(b)setTarget(b)}
+function clickTarget(x,y,B=1){let b=null;for(const q of foes(me)){if(!seen(me,q))continue;const[x0,y0,ok]=proj(q.x,q.y+3.2,q.z),[,y1]=proj(q.x,q.y,q.z);if(!ok)continue;const h=Math.max(y1-y0,30),d=Math.max(Math.abs(x-x0)/Math.max(h*.42,18),Math.abs(y-(y0+y1)/2)/(h*.62));if(d<B){B=d;b=q}}if(b)setTarget(b)}
 const canAct=p=>!p.dead&&!lost(p)&&lock<=0&&!roundT;
 /* returns '' when the spell went off or started, 'wait' to retry shortly, or the reason it can't */
 function use(p,i){
@@ -1084,7 +1084,7 @@ function bot(p,dt){
 /* ───────── online: each page owns its own fighter, the attacker reports hits ───────── */
 let room=null;const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
 const cleanName=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.!-]/gu,'').slice(0,14).trim()||'Friend',okCls=v=>CL[v]?v:0;
-const BUILD=23;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&net.ids.length<MODES[net.mode].max?net.code:null}).catch(()=>{})}
+const BUILD=24;let beat=0;function lobbyPub(){room?.presence({n:S.name,b:BUILD,hb:++beat%1000,open:net&&net.host&&net.ids.length<MODES[net.mode].max?net.code:null}).catch(()=>{})}
 async function online(){let r=null;try{r=await window.claude?.use('room')}catch{}
  if(!r){diag([]);$('netmsg').textContent='Online play is not available here. Open the game link while signed in to Claude, and it will light up.';return}
  room=r;const dead=()=>{room=null;$('b-host').disabled=true;$('netmsg').textContent='Online play is not available on this account. Ask the owner to invite you by email, then open the link signed in to Claude.';drawGames([])};
@@ -1159,7 +1159,7 @@ setInterval(()=>{const n=net;if(!n||!n.ch||!room)return;const now=performance.no
  pubLob(n);lobbyUI();if(over)endUI()},500);
 
 /* ───────── screens ───────── */
-function show(id){if(id&&document.pointerLockElement)document.exitPointerLock();for(const s of document.querySelectorAll('#panel section'))s.hidden=s.id!==id;$('panel').hidden=!id;$('hud').hidden=mode!=='play';document.body.classList.toggle('over',mode==='play');for(const k in K)K[k]=false;if(!id)cv.focus()}
+function show(id){if(id)freeMouse();for(const s of document.querySelectorAll('#panel section'))s.hidden=s.id!==id;$('panel').hidden=!id;$('hud').hidden=mode!=='play';document.body.classList.toggle('over',mode==='play');for(const k in K)K[k]=false;if(!id){cv.focus();if(S.look)lockMouse()}}
 function note(t){$('note').textContent=t;$('note').hidden=!t}
 function menuModel(){if(mm)drop(mm.mdl);const c=S.cls;mm={x:0,y:0,z:0,yaw:0,cls:c,cc:{},sw:0,swn:0,mdl:model(c,0)}}
 function toMenu(){mode='menu';aimRing.visible=false;over=null;paused=false;setMap(net&&!net.host&&net.map||S.map);clearFx();for(const p of P)if(p.mdl)drop(p.mdl);P=[];me=foe=null;for(const t of tags)t.e.remove();tags=[];menuModel()}
@@ -1180,28 +1180,32 @@ $('b-again').onclick=()=>{if(!net)return botGame();net.meAgain=true;net.ch.prese
 /* ───────── input ───────── */
 const K={},KC={},B={};let lx=0,ly=0;const live=()=>mode==='play'&&$('panel').hidden;
 addEventListener('keydown',e=>{if(mode!=='play'||/^(INPUT|SELECT)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.code==='Escape'){if($('s-end').hidden===false)return;if(live()){if(me.cast){me.cast=null;return}paused=true;$('p-msg').textContent=net?'The match keeps going while this is open.':'Paused.';show('s-pause')}else{paused=false;show(null)}return}
- if(!live())return;const a=actionFor(e.code,e.shiftKey);if(a)doAction(a,e.code,e.repeat);e.preventDefault()});
+ if(e.code==='Escape'){if($('s-end').hidden===false)return;if(live()){if(me.cast){me.cast=null;return}openMenu()}else if(performance.now()-escT>400){paused=false;show(null)}return}
+ if(!live())return;if(S.look&&!locked()&&!e.repeat)lockMouse();const a=actionFor(e.code,e.shiftKey);if(a)doAction(a,e.code,e.repeat);e.preventDefault()});
 function doAction(a,code,again){if(/^ab/.test(a))return press(ORDER[+a[2]]);if(again)return;K[a]=true;KC[a]=code;if(a==='jump')me.jump=true;else if(a==='target')nextTarget();else if(a==='face')faceTarget()}
 const letGo=code=>{for(const a in KC)if(KC[a]===code)K[a]=false};
 addEventListener('keyup',e=>letGo(e.code));addEventListener('blur',()=>{for(const k in K)K[k]=false;B[0]=B[2]=false;freeMouse()});
 function press(i){if(me&&live()){me.q=i;me.qt=.4}}
 // while a mouse button is held the cursor hides and stays locked to the game, so turning never runs out of screen
-const held=()=>!!(B[0]||B[2]),locked=()=>document.pointerLockElement===cv;let skipMove=false;
+// free mouse look keeps it locked for the whole fight. steer() = the mouse is turning you right now without a button
+const held=()=>!!(B[0]||B[2])||!!S.look&&live(),steer1=()=>!!S.look&&locked()&&!B[0],locked=()=>document.pointerLockElement===cv;let skipMove=false;
 function lockMouse(){if(locked()||!live()||!cv.requestPointerLock)return;try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}}
-function freeMouse(){if(locked())document.exitPointerLock()}
-document.addEventListener('pointerlockchange',()=>{skipMove=true;if(locked()&&(!held()||!live()))freeMouse()});
+let ours=false,wasLock=false,escT=0;function freeMouse(){if(locked()){ours=true;document.exitPointerLock()}}
+function openMenu(){paused=true;$('p-msg').textContent=net?'The match keeps going while this is open.':'Paused.';show('s-pause')}
+document.addEventListener('pointerlockchange',()=>{skipMove=true;const L=locked();if(L&&(!held()||!live()))freeMouse();
+ // Esc makes the browser let go of the mouse without telling the game, so treat that as opening the menu
+ if(wasLock&&!L&&!ours&&S.look&&live()&&document.hasFocus()){escT=performance.now();openMenu()}wasLock=L;if(!L)ours=false});
 let clk=null; // a left click that does not turn into a drag picks a target
 const mouseAct=e=>e.pointerType&&e.pointerType!=='mouse'?null:actionFor('Mouse'+e.button,e.shiftKey);
-cv.addEventListener('pointerdown',e=>{if(mouseAct(e)){clk=null;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus();return}clk=e.button===0&&!B[2]?{x:e.clientX,y:e.clientY,m:0,t:performance.now()}:null;B[e.button]=true;lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus();if(e.button===2)yaw=camYaw;if(e.pointerType==='mouse'&&(e.button===0||e.button===2))lockMouse()});
+cv.addEventListener('pointerdown',e=>{if(S.look&&e.pointerType==='mouse')lockMouse();if(mouseAct(e)){clk=null;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus();return}clk=e.button===0&&!B[2]?{x:e.clientX,y:e.clientY,m:0,t:performance.now()}:null;B[e.button]=true;lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus();if(e.button===2)yaw=camYaw;if(e.pointerType==='mouse'&&(e.button===0||e.button===2))lockMouse()});
 cv.addEventListener('mousedown',e=>{const a=mouseAct(e);if(a){if(live())doAction(a,'Mouse'+e.button);e.preventDefault();return}B[e.button]=true;if(e.button===2)yaw=camYaw});addEventListener('mouseup',e=>{letGo('Mouse'+e.button);B[e.button]=false;if(!held())freeMouse()});
-addEventListener('pointerup',()=>{if(clk&&clk.m<8&&performance.now()-clk.t<350&&live())clickTarget(clk.x,clk.y);clk=null;B[0]=B[2]=false;freeMouse()});addEventListener('pointercancel',()=>{B[0]=B[2]=false;freeMouse()});
-addEventListener('pointermove',e=>{const L=locked(),dx=L?e.movementX:e.clientX-lx,dy=L?e.movementY:e.clientY-ly;lx=e.clientX;ly=e.clientY;if(skipMove&&!L){skipMove=false;return}skipMove=false;if(!live()){freeMouse();return}if(Math.abs(dx)+Math.abs(dy)>900)return;if(!live()||!(B[0]||B[2]))return;if(clk)clk.m+=Math.abs(dx)+Math.abs(dy);camYaw-=dx*.0062;pitch=cl(pitch+dy*.005,-.08,1.25);if(B[2])yaw=camYaw});
+addEventListener('pointerup',()=>{if(clk&&clk.m<8&&performance.now()-clk.t<350&&live())S.look&&locked()?clickTarget(innerWidth/2,innerHeight/2,6):clickTarget(clk.x,clk.y);clk=null;B[0]=B[2]=false;if(!held())freeMouse()});addEventListener('pointercancel',()=>{B[0]=B[2]=false;if(!held())freeMouse()});
+addEventListener('pointermove',e=>{const L=locked(),dx=L?e.movementX:e.clientX-lx,dy=L?e.movementY:e.clientY-ly;lx=e.clientX;ly=e.clientY;if(skipMove&&!L){skipMove=false;return}skipMove=false;if(!live()){freeMouse();return}if(Math.abs(dx)+Math.abs(dy)>900)return;if(!live()||!(B[0]||B[2]||S.look&&L))return;if(clk)clk.m+=Math.abs(dx)+Math.abs(dy);camYaw-=dx*.0062;pitch=cl(pitch+dy*.005,-.08,1.25);if(B[2]||steer1())yaw=camYaw});
 addEventListener('contextmenu',e=>{if(mode==='play')e.preventDefault()});cv.addEventListener('wheel',e=>{zoom=cl(zoom+Math.sign(e.deltaY),4,17);e.preventDefault()},{passive:false});
 // two control styles. 0: A and D strafe and the mouse turns you. 1: A and D turn you and the camera, Q and E strafe
-function ctlUI(){for(const e of document.querySelectorAll('.ctl'))e.value=S.ctl;for(const e of document.querySelectorAll('.ts'))e.value=S.turn;for(const e of document.querySelectorAll('.kt'))e.hidden=!S.ctl;
+function ctlUI(){for(const e of document.querySelectorAll('.ctl'))e.value=S.ctl;for(const e of document.querySelectorAll('.mlk'))e.value=S.look;for(const e of document.querySelectorAll('.ts'))e.value=S.turn;for(const e of document.querySelectorAll('.kt'))e.hidden=!S.ctl;
  const k=a=>keyName(bindOf(a)),L=!actionFor('Mouse0',false),R=!actionFor('Mouse2',false),row=(a,b)=>{const x=document.createElement('b'),y=document.createElement('span');x.textContent=a;y.textContent=b;return[x,y]},sp=i=>[0,1,2,3,4].map(j=>k('ab'+(i+j))).join(', ');
- $('k-help').replaceChildren(...row(k('fwd')+', '+k('back'),'Move forward and back'),...row(k('left')+', '+k('right'),S.ctl?'Turn your character and the camera together':'Strafe'),...row(k('sleft')+', '+k('sright'),'Strafe'),...S.ctl?row(k('face'),'Turn straight to your target'):[],...R?row('Right drag','Turn your character and the camera'):[],...L?row('Left drag','Look around'):[],...L&&R?row('Both buttons','Run forward'):[],...row('Wheel','Zoom'),...row(k('jump'),'Jump'),...row(k('target')+(L?' or click':''),'Pick which enemy to target, when there is more than one'),...row(sp(0),'Bottom row spells'),...row(sp(5),'Top row spells'));
+ $('k-help').replaceChildren(...row(k('fwd')+', '+k('back'),'Move forward and back'),...row(k('left')+', '+k('right'),S.ctl?'Turn your character and the camera together':'Strafe'),...row(k('sleft')+', '+k('sright'),'Strafe'),...S.ctl?row(k('face'),'Turn straight to your target'):[],...S.look?row('Mouse','Turns your character and the camera, no button needed'):R?row('Right drag','Turn your character and the camera'):[],...L?row('Left drag',S.look?'Look around without turning':'Look around'):[],...L&&R?row('Both buttons','Run forward'):[],...row('Wheel','Zoom'),...row(k('jump'),'Jump'),...row(k('target')+(L?' or click':''),'Pick which enemy to target, when there is more than one'),...row(sp(0),'Bottom row spells'),...row(sp(5),'Top row spells'));
  if(mode==='play'&&me)hudBuild();else pick(S.cls)}
 let capt=null,kbFrom='s-home';const KBN=()=>({fwd:'Move forward',back:'Move back',left:S.ctl?'Turn left':'Strafe left',right:S.ctl?'Turn right':'Strafe right',sleft:S.ctl?'Strafe left':'Strafe left (second key)',sright:S.ctl?'Strafe right':'Strafe right (second key)',jump:'Jump',target:'Next target',...S.ctl?{face:'Face target'}:{},...Object.fromEntries(ORDER.map((a,k)=>['ab'+k,CL[me?me.cls:S.cls].ab[a].n]))});
 function kbUI(){const N=KBN();$('kb-for').textContent='These are the keys for the '+(S.ctl?'Keyboard Turner':'Normal')+' controls. Click a key to change it. Left, right and middle click work too, but a click you bind here stops moving the camera.';
@@ -1217,13 +1221,15 @@ addEventListener('mouseup',e=>{if(e.button>2&&(mode==='play'||net||!$('s-keys').
 addEventListener('mousedown',e=>{eat=0;if(!capt)return;grab(e);if(e.button>2){$('kb-msg').textContent='Side buttons cannot be used. Pick another.';return}if(!e.button)eat=performance.now()+1500;kbSet((e.shiftKey?'Shift+':'')+'Mouse'+e.button)},true);
 addEventListener('click',e=>{if(performance.now()<eat){eat=0;grab(e)}},true);addEventListener('contextmenu',e=>{if(!$('s-keys').hidden)e.preventDefault()},true);
 for(const b of document.querySelectorAll('.kbo'))b.onclick=()=>kbOpen(mode==='play'?'s-pause':'s-home');$('kb-back').onclick=()=>{capt=null;show(kbFrom)};$('kb-reset').onclick=()=>{capt=null;S.keys[S.ctl]={};save();ctlUI();kbUI();$('kb-msg').textContent='These keys are back to how they started.'};
+for(const e of document.querySelectorAll('.mlk'))e.onchange=()=>{S.look=+e.value;save();ctlUI()};
 for(const e of document.querySelectorAll('.ctl'))e.onchange=()=>{S.ctl=+e.value;save();ctlUI()};ctlUI();
 for(const e of document.querySelectorAll('.ts'))e.oninput=()=>{S.turn=+e.value;save();ctlUI()}; // degrees each second
 // F, Keyboard Turner only: turn yourself and the camera straight to your target
 function faceTarget(){if(me.dead||me.dash)return;if(lost(me))return err('You cannot turn right now');if(!seen(me,foe))return err('No target in sight');yaw=camYaw=me.yaw=Math.atan2(foe.x-me.x,foe.z-me.z)}
 function control(p){const on=live(),w=on&&(K.fwd||B[0]&&B[2])?1:0,s=on&&K.back?1:0,R=on&&K.right?1:0,L=on&&K.left?1:0,kt=S.ctl&&!B[2],turn=kt?L-R:0,r=((kt?0:R)||on&&K.sright?1:0)-((kt?0:L)||on&&K.sleft?1:0),f=w-s;
+ if(steer1())yaw=camYaw;
  if(turn){camYaw+=turn*S.turn*Math.PI/180*DT;yaw=camYaw}
- if((f||r)&&!B[0])yaw=camYaw;const sn=Math.sin(yaw),cs=Math.cos(yaw);let x=sn*f-cs*r,z=cs*f+sn*r,l=Math.hypot(x,z);if(l){x/=l;z/=l}p.mx=x;p.mz=z;p.back=f<0;if(!lost(p)&&!p.dead&&!(p.faceT>0&&!l)&&!p.dash&&(l||B[2]||turn))p.yaw=yaw}
+ if((f||r)&&!B[0])yaw=camYaw;const sn=Math.sin(yaw),cs=Math.cos(yaw);let x=sn*f-cs*r,z=cs*f+sn*r,l=Math.hypot(x,z);if(l){x/=l;z/=l}p.mx=x;p.mz=z;p.back=f<0;if(!lost(p)&&!p.dead&&!(p.faceT>0&&!l)&&!p.dash&&(l||B[2]||turn||steer1()))p.yaw=yaw}
 
 /* ───────── HUD ───────── */
 let errT=0,hv=[];function err(s){$('err').textContent=s;errT=1.4}
@@ -1247,7 +1253,7 @@ function ccHud(){ // tells you what has hold of you, and for how long
  let k='',t=0;for(const n in HARD)if(me.cc[n]>t){k=n;t=me.cc[n]}if(me.dead||t<.05)k='';const e=$('cc');e.hidden=!k;
  if(k){if(k!==ccWas||t>ccMax)ccMax=t;e.className=k;T(e.children[0],HARD[k]);T(e.children[1],t.toFixed(1));SX(e.children[2].children[0],t/ccMax)}ccWas=k;
  for(const n in SOFT){const v=me.cc[n],o=ccOld[n]||0;ccOld[n]=v;if(v>o+.3&&!me.dead){const d=document.createElement('div');d.textContent=`${n==='dot'&&me.dotC===4?'On fire':SOFT[n][0]}! ${Math.round(v)}s`;d.style.color=SOFT[n][1];$('pops').append(d);while($('pops').children.length>3)$('pops').firstChild.remove();setTimeout(()=>d.remove(),2000)}}}
-function hud(dt){ccHud();rows();hurtA=Math.max(0,hurtA-dt*1.5);const low=!me.dead&&me.hp<me.max*.3?.28+Math.sin(time*5)*.1:0;if(low>hurtA)$('hurt').style.setProperty('--h','#c40a0a');$('hurt').style.opacity=Math.max(hurtA,low);
+let noLock=0;function hud(dt){noLock=S.look&&live()&&!locked()?noLock+dt:0;if(noLock>.6&&errT<=0)err('Click to steer with your mouse');ccHud();rows();hurtA=Math.max(0,hurtA-dt*1.5);const low=!me.dead&&me.hp<me.max*.3?.28+Math.sin(time*5)*.1:0;if(low>hurtA)$('hurt').style.setProperty('--h','#c40a0a');$('hurt').style.opacity=Math.max(hurtA,low);
  for(const[i,p]of[[0,me],[1,foe]]){const b=$('f'+i).querySelectorAll('.bar'),hid=p!==me&&p.stealth>0;SX(b[0].children[0],p.hp/p.max);SX(b[0].children[1],p.ward/p.max);T(b[0].children[2],hid?'Hidden':`${Math.ceil(p.hp)}${p.ward>0?' +'+Math.round(p.ward):''}`);SX(b[1].children[0],p.res/100);T(b[1].children[1],`${CL[p.cls].res} ${p.res|0}`);
   const l=Object.keys(p.cc).filter(k=>p.cc[k]>.05).map(k=>`${k==='dot'&&p.dotC===4?'Burning':EFF[k]} ${Math.ceil(p.cc[k])}`);if(p.mend>0)l.push('Second Wind '+Math.ceil(p.mend));if(p.block>0)l.push('Ice Tomb '+Math.ceil(p.block));if(p.evade>0)l.push('Evasion '+Math.ceil(p.evade));if(p.load>0)l.push('Double Load '+Math.ceil(p.load));if(p.guard>0)l.push('Guarded '+Math.ceil(p.guard));if(p.rage>0)l.push('Blood Fury '+Math.ceil(p.rage));if(p.will>0)l.push('Iron Will '+Math.ceil(p.will));if(p.haste>0)l.push('Rapid Fire '+Math.ceil(p.haste));if(p.streak>0)l.push('Cold Streak x'+p.streak);if(p.stealth>0&&!hid)l.push('Hidden');if(p.cloak>0)l.push('Night Cloak '+Math.ceil(p.cloak));if(p.sprint>0)l.push('Sprint '+Math.ceil(p.sprint));const e=$('f'+i).querySelector('.fx'),k=l.join('|');if(e.dataset.k!==k){e.dataset.k=k;e.replaceChildren(...l.map(t=>{const q=document.createElement('b');q.textContent=t;return q}))}}
  $('score').classList.toggle('sm',gm==='ffa');T($('score'),gm==='ffa'?`Your wins: ${wins[me.team]} of ${rounds}`:`${wins[me.team]} : ${wins[1-me.team]}`);const c=CL[me.cls];
